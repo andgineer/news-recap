@@ -6,8 +6,8 @@
 |--------------------------------------------------------- | -------: | -------: | ------: | --------: |
 | src/news\_recap/\_\_about\_\_.py                         |        1 |        0 |    100% |           |
 | src/news\_recap/automation.py                            |      246 |       15 |     94% |74, 105-106, 162-165, 186-188, 199-202, 552 |
-| src/news\_recap/config.py                                |      274 |       10 |     96% |273, 275, 281, 301, 358, 448, 468, 478, 485, 492 |
-| src/news\_recap/config\_file.py                          |      165 |        1 |     99% |       216 |
+| src/news\_recap/config.py                                |      275 |       10 |     96% |276, 278, 284, 304, 361, 451, 471, 481, 488, 495 |
+| src/news\_recap/config\_file.py                          |      192 |        3 |     98% |216, 378, 387 |
 | src/news\_recap/http/fetcher.py                          |       63 |        4 |     94% |79, 124, 127, 130 |
 | src/news\_recap/http/html\_extractor.py                  |       29 |        7 |     76% |47-49, 60-62, 69 |
 | src/news\_recap/http/youtube\_extractor.py               |       94 |       15 |     84% |116-120, 140, 144, 158, 160-165, 190, 198 |
@@ -23,7 +23,8 @@
 | src/news\_recap/ingestion/sources/rss.py                 |      437 |       41 |     91% |47, 58, 72, 83, 93, 102, 201, 326, 340, 353, 377-382, 403, 405, 439, 449, 453, 457, 550-551, 557-558, 566-579, 761, 766, 770, 789-790, 800, 808 |
 | src/news\_recap/main.py                                  |      365 |       14 |     96% |371, 424, 452, 578-579, 667-670, 687-692, 720, 813, 870, 872 |
 | src/news\_recap/operation\_config.py                     |       42 |        0 |    100% |           |
-| src/news\_recap/recap/agents/ai\_agent.py                |      274 |       34 |     88% |90-96, 126, 154-155, 157-162, 168-169, 173, 180-181, 302, 372, 379, 414, 536, 538, 574-580, 588-596 |
+| src/news\_recap/recap/agents/ai\_agent.py                |      314 |       20 |     94% |91-97, 137, 165-166, 179-180, 191-192, 383, 613, 654-660, 673-676 |
+| src/news\_recap/recap/agents/antigravity.py              |       59 |        4 |     93% |47, 104-106 |
 | src/news\_recap/recap/agents/api\_agent.py               |       58 |        1 |     98% |        79 |
 | src/news\_recap/recap/agents/concurrency.py              |       41 |        0 |    100% |           |
 | src/news\_recap/recap/agents/routing.py                  |      131 |       14 |     89% |52, 73, 111, 117, 161, 166, 193, 228, 231, 233, 235, 237, 241, 248 |
@@ -62,7 +63,7 @@
 | src/news\_recap/recap/tasks/refine\_layout.py            |      115 |       24 |     79% |223-263, 270 |
 | src/news\_recap/storage/io.py                            |       48 |        5 |     90% | 32-35, 59 |
 | src/news\_recap/web/server.py                            |      131 |       30 |     77% |37-39, 65-67, 76-77, 95, 99-101, 147-148, 169, 189-208 |
-| **TOTAL**                                                | **6601** |  **758** | **89%** |           |
+| **TOTAL**                                                | **6728** |  **750** | **89%** |           |
 
 
 ## Setup coverage badge
