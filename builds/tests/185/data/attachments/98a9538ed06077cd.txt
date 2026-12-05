@@ -1,0 +1,8 @@
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:81 [dim][cyan]recap_enrich:[/cyan] backend=cli agent=antigravity model=--model retired timeout=600s[/dim]
+WARNING  news_recap.recap.agents.ai_agent:ai_agent.py:427 [cyan]recap_enrich:[/cyan] antigravity rejected '--model retired' — trying available model '--model gemini-4-worker-low'
+WARNING  news_recap.recap.agents.ai_agent:ai_agent.py:427 [cyan]recap_enrich:[/cyan] antigravity rejected '--model gemini-4-worker-low' — trying available model '--model gemini-5-worker-low'
+WARNING  news_recap.recap.agents.ai_agent:ai_agent.py:427 [cyan]recap_enrich:[/cyan] antigravity rejected '--model gemini-5-worker-low' — trying available model '--model gemini-6-worker-low'
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:449 [cyan]recap_enrich:[/cyan] no verified free-tier replacement worked; run 'agy models' and update [llm].models in config.toml
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:148 [green]✓[/green] [cyan]recap_enrich:[/cyan] Finished in 0.0s
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:328 [cyan]recap_enrich:[/cyan] agent stderr: Invalid model/effort selection — run 'agy models' and update [llm].models in config.toml
+Full agent log: /tmp/pytest-of-runner/pytest-0/test_no_repeated_candidate_and0/stderr.log

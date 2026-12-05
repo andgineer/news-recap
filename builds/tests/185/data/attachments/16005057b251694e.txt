@@ -1,0 +1,1 @@
+WARNING  news_recap.ingestion.repository:repository.py:140 Recovered stale running ingestion run (run_id=c0a61d6f-e7ff-4365-b424-7477f849a580).

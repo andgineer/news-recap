@@ -1,0 +1,15 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-4-hydrogen-low timeout=600s                          
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-4-hydrogen-low' — trying available model '--model    
+                    gemini-9-future-worker-low'                                 
+           INFO     Saved Antigravity model '--model gemini-9-future-worker-low'
+                    to                                                          
+                    /tmp/pytest-of-runner/pytest-0/test_successful_replacement_s
+                    u0/config.toml for future runs                              
+           INFO     recap_enrich: using '--model gemini-9-future-worker-low' for
+                    later launches in this process                              
+           INFO     ✓ recap_enrich: Finished in 0.0s tokens=11,888              
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-9-future-worker-low timeout=600s                     
+           INFO     ✓ recap_enrich: Finished in 0.0s tokens=11,888              

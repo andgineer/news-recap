@@ -1,0 +1,5 @@
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:81 [dim][cyan]recap_enrich:[/cyan] backend=cli agent=antigravity model=--model gemini-4-hydrogen-low timeout=600s[/dim]
+WARNING  news_recap.recap.agents.ai_agent:ai_agent.py:427 [cyan]recap_enrich:[/cyan] antigravity rejected '--model gemini-4-hydrogen-low' — trying available model '--model gemini-9-future-worker-low'
+WARNING  news_recap.recap.agents.ai_agent:ai_agent.py:468 Antigravity model '--model gemini-9-future-worker-low' worked, but could not be saved to /tmp/pytest-of-runner/pytest-0/test_cannot_save_replacement_w0/config.toml: read only. A later run may need to select it again.
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:443 [cyan]recap_enrich:[/cyan] using '--model gemini-9-future-worker-low' for later launches in this process
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:148 [green]✓[/green] [cyan]recap_enrich:[/cyan] Finished in 0.0s tokens=11,888

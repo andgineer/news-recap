@@ -1,0 +1,1 @@
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:531 No free-tier Gemini with effort 'max' is available. CLI lists: gemini-4-hydrogen-high, gemini-4-hydrogen-xhigh, gemini-4-hydrogen-medium, gemini-4-hydrogen-low

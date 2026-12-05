@@ -1,0 +1,2 @@
+           ERROR    Cannot verify Antigravity free-tier models: Antigravity     
+                    closed discovery before returning account metadata          

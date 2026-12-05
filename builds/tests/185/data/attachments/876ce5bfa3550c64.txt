@@ -1,0 +1,2 @@
+[12:58:26] ERROR    No free-tier Gemini with effort 'low' is available. CLI     
+                    lists: gemini-9-future-worker-high                          

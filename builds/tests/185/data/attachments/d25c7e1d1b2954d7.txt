@@ -1,0 +1,2 @@
+           ERROR    No free-tier Gemini with effort 'low' is available. CLI     
+                    lists: claude-sonnet-low                                    

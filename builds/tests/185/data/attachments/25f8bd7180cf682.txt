@@ -1,0 +1,1 @@
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:512 Automatic Antigravity fallback requires verified free-tier access; got tier 'new-unknown-tier'

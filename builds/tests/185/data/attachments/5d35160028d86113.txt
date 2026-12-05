@@ -1,0 +1,13 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-3.8-flash-low timeout=600s                           
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-3.8-flash-low' — trying available model '--model     
+                    gemini-4-hydrogen-low'                                      
+           ERROR    recap_enrich: no verified free-tier replacement worked; run 
+                    'agy models' and update .models in config.toml              
+           INFO     ✓ recap_enrich: Finished in 0.0s                            
+           ERROR    recap_enrich: agent stderr: Invalid model/effort selection —
+                    run 'agy models' and update .models in config.toml          
+                    Full agent log:                                             
+                    /tmp/pytest-of-runner/pytest-0/test_rejected_replacement_is_
+                    n0/stderr.log                                               

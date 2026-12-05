@@ -1,0 +1,1 @@
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:531 No free-tier Gemini with effort 'low' is available. CLI lists: claude-sonnet-low
