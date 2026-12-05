@@ -48,6 +48,22 @@ The pipeline goes through the following stages: classify → load_resources → 
 
 Each stage is checkpointed, so a resumed run skips already-completed stages.
 
+Antigravity defaults to `gemini-4-hydrogen-low`. On a model-selection error, the pipeline
+reads account and model metadata through `agy acp`, without sending a prompt. Automatic
+fallback requires the CLI to confirm `free-tier` access. It preserves the requested effort
+(`low` if unspecified), first repairing the configured family if available, then trying the
+CLI's selected Gemini family and other advertised Gemini IDs. Successors are discovered
+dynamically, so a future family rename does not require a code change.
+
+At most three replacement IDs are tried, each once. After a replacement succeeds, it is saved
+in `config.toml` for tasks still using the rejected model. Subsequent runs use that saved choice
+directly, with no repeated discovery unless it too is rejected. Comments, other agents, and
+newer user model choices are preserved. The switch is recorded in the run log; `list` shows no
+extra notice. Quota, login, and network failures do not trigger model switches.
+Paid or unknown tiers, missing metadata, or an unavailable effort level stop automatic recovery
+with an error. The default command disables AI-credit overages, and vendor API keys are removed
+unless `--use-api-key` is given. Repeat `create` with the same article-selection options to resume.
+
 ```bash
 news-recap create
 news-recap create --api

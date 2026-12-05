@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
+from news_recap.config import ANTIGRAVITY_API_KEY_VARS, Settings
 from news_recap.recap.agents.ai_agent import _run_agent_cli
 from news_recap.recap.agents.subprocess import SubprocessResult
 from news_recap.recap.contracts import TaskInputContract, TaskManifest
@@ -83,6 +84,27 @@ def test_api_key_removed(manifest, monkeypatch):
     monkeypatch.setenv("ANTIGRAVITY_API_KEY", "secret-antigravity")
     env = _run_and_capture_env(manifest, api_key_vars=["ANTIGRAVITY_API_KEY"])
     assert "ANTIGRAVITY_API_KEY" not in env
+
+
+def test_agy_stays_on_subscription_without_credit_overages(manifest, monkeypatch):
+    for key in ANTIGRAVITY_API_KEY_VARS:
+        monkeypatch.setenv(key, "must-not-reach-agent")
+    with patch(
+        "news_recap.recap.agents.ai_agent.run_subprocess", return_value=_fake_result(manifest)
+    ) as run:
+        _run_agent_cli(
+            manifest=manifest,
+            timeout_seconds=10,
+            command_template=Settings.load().orchestrator.antigravity_command_template,
+            model="--model gemini-4-hydrogen-low",
+            # Resumed pipelines may store the old, incomplete key list.
+            api_key_vars=["ANTIGRAVITY_API_KEY"],
+            extra_env={"GEMINI_API_KEY": "also-must-not-reach-agent"},
+        )
+    kwargs = run.call_args.kwargs
+    assert not set(ANTIGRAVITY_API_KEY_VARS) & kwargs["env"].keys()
+    args = kwargs["run_args"]
+    assert json.loads(args[args.index("--settings") + 1]) == {"useG1Credits": False}
 
 
 def test_unset_key_missing_from_env_is_not_an_error(manifest):

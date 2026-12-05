@@ -12,7 +12,6 @@ import logging
 import os
 import re
 import shlex
-import subprocess
 import tempfile
 import threading
 import time
@@ -20,7 +19,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from news_recap.config import TYPESAFE_API_KEY_VAR
+from news_recap.config import ANTIGRAVITY_API_KEY_VARS, TYPESAFE_API_KEY_VAR, Settings
+from news_recap.config_file import config_path, save_antigravity_model_replacement
+from news_recap.recap.agents.antigravity import discover_models
 from news_recap.recap.agents.api_agent import run_api_agent
 from news_recap.recap.agents.routing import resolve_routing_for_enqueue
 from news_recap.recap.agents.subprocess import (
@@ -75,7 +76,7 @@ def run_ai_agent(  # noqa: PLR0913
     )
     timeout = inp.routing_defaults.task_type_timeout_map.get(step_name, _DEFAULT_TIMEOUT)
     is_agy = routing.agent == "antigravity"
-    model = _agy_model_switches.get(routing.model, routing.model) if is_agy else routing.model
+    model = routing.model
 
     logger.info(
         "[dim][cyan]%s:[/cyan] backend=%s agent=%s model=%s timeout=%ds[/dim]",
@@ -121,7 +122,17 @@ def run_ai_agent(  # noqa: PLR0913
 
     step_start = time.monotonic()
     if is_agy:
-        result, envelope_usage = _launch_agy(launch, model, routing.command_template, step_name)
+        result, envelope_usage = _launch_agy(
+            launch,
+            model,
+            routing.command_template,
+            step_name,
+            on_switch=lambda rejected, replacement: _save_agy_model(
+                Path(inp.data_dir),
+                rejected,
+                replacement,
+            ),
+        )
     else:
         result, envelope_usage = launch(model), None
     elapsed = time.monotonic() - step_start
@@ -250,7 +261,7 @@ _KNOWN_ERRORS: list[tuple[re.Pattern[str], str | Callable[[str], str], re.Patter
     ),
     (
         _AGY_MODEL_REJECTED,
-        "Invalid model/effort selection — check the agent's --model flags",
+        "Invalid model/effort selection — run 'agy models' and update [llm].models in config.toml",
         None,
     ),
     (
@@ -381,24 +392,89 @@ def _unwrap_agy_envelope(result) -> dict[str, int] | None:
 
 
 _EFFORT_LEVELS = ("minimal", "low", "medium", "high", "xhigh", "max")
-_MODELS_LIST_TIMEOUT = 60
+_MAX_AGY_FALLBACKS = 3
 
-# Rejected model flags → replacement, kept for the rest of the process so later
-# launches skip the failing attempt.
-_agy_model_switches: dict[str, str] = {}
+# (command template, configured flags) → replacement that completed a launch.
+_agy_model_switches: dict[tuple[str, str], str] = {}
 _agy_switch_lock = threading.Lock()
 
 
-def _launch_agy(launch, model: str, command_template: str, step_name: str):
-    """Run agy once, and once more on a listed Flash model if it rejects *model*."""
-    result = launch(model)
+def _launch_agy(
+    launch,
+    model: str,
+    command_template: str,
+    step_name: str,
+    *,
+    on_switch: Callable[[str, str], None] | None = None,
+):
+    """Try each available worker model at most once, only on model rejection."""
+    cache_key = (command_template, model)
+    with _agy_switch_lock:
+        selected = _agy_model_switches.get(cache_key, model)
+    result = launch(selected)
     usage = _unwrap_agy_envelope(result)
-    if _agy_rejected_model(result):
-        replacement = _switch_agy_model(model, command_template, step_name)
-        if replacement:
-            result = launch(replacement)
-            usage = _unwrap_agy_envelope(result)
+    if not _agy_rejected_model(result):
+        return result, usage
+
+    with _agy_switch_lock:
+        _agy_model_switches.pop(cache_key, None)
+    rejected = selected
+    attempted = {shlex.join(shlex.split(selected)), shlex.join(shlex.split(model))}
+    for replacement in _agy_fallback_models(model, command_template)[:_MAX_AGY_FALLBACKS]:
+        if replacement in attempted:
+            continue
+        attempted.add(replacement)
+        logger.warning(
+            "[cyan]%s:[/cyan] antigravity rejected %r — trying available model %r",
+            step_name,
+            selected,
+            replacement,
+        )
+        selected = replacement
+        result = launch(replacement)
+        usage = _unwrap_agy_envelope(result)
+        if _agy_rejected_model(result):
+            continue
+        if result.exit_code == 0 and _read_stderr_safe(result.stdout_path):
+            with _agy_switch_lock:
+                _agy_model_switches[cache_key] = replacement
+                if on_switch is not None:
+                    on_switch(rejected, replacement)
+            logger.info(
+                "[cyan]%s:[/cyan] using %r for later launches in this process",
+                step_name,
+                replacement,
+            )
+        return result, usage
+    logger.error(
+        "[cyan]%s:[/cyan] no verified free-tier replacement worked; "
+        "run 'agy models' and update [llm].models in config.toml",
+        step_name,
+    )
     return result, usage
+
+
+def _save_agy_model(data_dir: Path, rejected: str, replacement: str) -> None:
+    """Remember a verified replacement across runs without failing a successful task."""
+    path = config_path(data_dir)
+    try:
+        changed = save_antigravity_model_replacement(
+            path,
+            Settings.defaults(data_dir),
+            rejected,
+            replacement,
+        )
+    except (OSError, ValueError) as error:
+        logger.warning(
+            "Antigravity model %r worked, but could not be saved to %s: %s. "
+            "A later run may need to select it again.",
+            replacement,
+            path,
+            error,
+        )
+        return
+    if changed:
+        logger.info("Saved Antigravity model %r to %s for future runs", replacement, path)
 
 
 def _agy_rejected_model(result) -> bool:
@@ -407,56 +483,57 @@ def _agy_rejected_model(result) -> bool:
     )
 
 
-def _switch_agy_model(rejected: str, command_template: str, step_name: str) -> str | None:
-    """Return model flags to retry with after agy rejected *rejected*, or ``None``."""
-    with _agy_switch_lock:
-        if rejected in _agy_model_switches:
-            return _agy_model_switches[rejected]
-        model_id = _cheapest_flash_model(command_template.split(maxsplit=1)[0])
-        replacement = f"--model {model_id}" if model_id else None
-        if replacement is None or replacement == rejected:
-            logger.error(
-                "[cyan]%s:[/cyan] antigravity rejected %r and lists no other Flash model",
-                step_name,
-                rejected,
-            )
-            return None
-        _agy_model_switches[rejected] = replacement
-        logger.warning(
-            "[cyan]%s:[/cyan] antigravity rejected %r — switching to %r for the rest of this run",
-            step_name,
-            rejected,
-            replacement,
-        )
-        return replacement
+def _agy_model_request(flags: str) -> tuple[str, str, list[str]]:
+    """Separate model/effort from other flags, preserving an explicit thinking level."""
+    args = iter(shlex.split(flags))
+    options: dict[str, str] = {}
+    other: list[str] = []
+    for arg in args:
+        key, sep, value = arg.partition("=")
+        if key in ("--model", "--effort"):
+            options[key] = value if sep else next(args, "")
+        else:
+            other.append(arg)
+    model = options.get("--model", "")
+    base, _, suffix = model.rpartition("-")
+    if suffix not in _EFFORT_LEVELS:
+        base, suffix = model, "low"
+    effort = options.get("--effort", suffix)
+    return base, effort, other
 
 
-def _cheapest_flash_model(agy: str) -> str | None:
-    """Pick from ``agy models`` the lowest-effort Flash model, newest first, Lite last."""
-    try:
-        listing = subprocess.run(  # noqa: S603
-            [agy, "models"],
-            capture_output=True,
-            text=True,
-            timeout=_MODELS_LIST_TIMEOUT,
-            check=False,
+def _agy_fallback_models(flags: str, command_template: str) -> list[str]:
+    """Use live free-account entitlements, with the CLI's selected family first."""
+    command = shlex.split(command_template)
+    catalog = discover_models(command[0]) if command else None
+    if catalog is None:
+        return []
+    if catalog.tier_id != "free-tier":
+        logger.error(
+            "Automatic Antigravity fallback requires verified free-tier access; got tier %r",
+            catalog.tier_id,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    model_ids = [
-        line.split("\t", 1)[0].strip() for line in listing.stdout.splitlines() if "\t" in line
+        return []
+    base, effort, other = _agy_model_request(flags)
+    selected_base, _, _ = _agy_model_request(f"--model {catalog.current_model_id}")
+    # Entitlements establish eligibility, not names, generation numbers, or API prices.
+    # First repair the configured family, then follow the CLI's current selection.
+    preferred = (f"{base}-{effort}", f"{selected_base}-{effort}")
+    ordered = dict.fromkeys((*preferred, *catalog.model_ids))
+    candidates = [
+        shlex.join(["--model", model_id, *other])
+        for model_id in ordered
+        if model_id in catalog.model_ids
+        and model_id.startswith("gemini-")
+        and model_id.endswith(f"-{effort}")
     ]
-    flash = [m for m in model_ids if "flash" in m]
-    return min(flash, key=_flash_cost_rank) if flash else None
-
-
-def _flash_cost_rank(model_id: str) -> tuple[int, bool, tuple[int, ...], str]:
-    suffix = model_id.rsplit("-", 1)[-1]
-    # A name without an effort suffix runs at agy's default thinking level.
-    effort = _EFFORT_LEVELS.index(suffix if suffix in _EFFORT_LEVELS else "medium")
-    version = re.search(r"\d+(?:\.\d+)*", model_id)
-    newest_first = tuple(-int(n) for n in version.group().split(".")) if version else ()
-    return effort, "lite" in model_id, newest_first, model_id
+    if not candidates:
+        logger.error(
+            "No free-tier Gemini with effort %r is available. CLI lists: %s",
+            effort,
+            ", ".join(catalog.model_ids) or "(no models returned)",
+        )
+    return candidates
 
 
 _USAGE_FILENAME = "meta/usage.json"
@@ -551,6 +628,9 @@ def _run_agent_cli(  # noqa: PLR0913
             env.pop(_key, None)
     if extra_env:
         env.update(extra_env)
+    if command_head == "agy" and not use_api_key:
+        for key in ANTIGRAVITY_API_KEY_VARS:
+            env.pop(key, None)
     env.pop(TYPESAFE_API_KEY_VAR, None)
 
     try:

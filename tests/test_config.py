@@ -101,10 +101,12 @@ def test_default_model_maps_and_command_templates() -> None:
     assert task_map["recap_merge_sections"]["claude"]["model"] == (
         "--model claude-sonnet-5 --effort low"
     )
-    assert task_map["recap_classify"]["antigravity"]["model"] == ("--model gemini-3.8-flash-low")
+    for models in task_map.values():
+        assert models["antigravity"]["model"] == "--model gemini-4-hydrogen-low"
     assert orch.api_model_map["recap_merge_sections"] == "claude-sonnet-5"
     assert orch.antigravity_command_template == (
         "agy {model} --dangerously-skip-permissions --output-format json "
+        "--settings '{{\"useG1Credits\":false}}' "
         '-p "Read your task from {prompt_file} and execute it."'
     )
     assert orch.agent_api_key_vars["claude"] == ["ANTHROPIC_API_KEY"]

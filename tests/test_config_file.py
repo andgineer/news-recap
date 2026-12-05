@@ -16,6 +16,7 @@ from news_recap.config_file import (
     TOP_LEVEL,
     load_config_file,
     render_template,
+    save_antigravity_model_replacement,
     set_config_value,
 )
 from news_recap.main import news_recap
@@ -251,3 +252,74 @@ def test_config_command_reports_bad_feed_settings(write_config, text: str) -> No
 
 def test_config_command_accepts_a_fresh_install_without_feeds() -> None:
     assert _invoke("config").exit_code == 0
+
+
+def test_save_model_replacement_pins_inherited_defaults() -> None:
+    path = _data_dir() / "config.toml"
+    defaults = _defaults()
+    old = defaults.orchestrator.task_model_map["recap_enrich"]["antigravity"]["model"]
+    new = "--model gemini-9-future-worker-low"
+
+    changed = save_antigravity_model_replacement(path, defaults, old, new)
+
+    assert changed == len(defaults.orchestrator.task_model_map)
+    assert "# Advanced:" in path.read_text()
+    assert all(
+        models["antigravity"]["model"] == new
+        for models in Settings.load().orchestrator.task_model_map.values()
+    )
+
+
+@pytest.mark.parametrize(
+    "model_settings",
+    [
+        "[llm]\nmodels.recap_enrich.antigravity = '--model retired' # my note\n"
+        "models.recap_enrich.claude = '--model haiku'\n",
+        "[llm.models.recap_enrich]\nantigravity = '--model retired' # my note\n"
+        "claude = '--model haiku'\n",
+        "[llm]\nmodels = { recap_enrich = { antigravity = '--model retired', "
+        "claude = '--model haiku' } } # my note\n",
+    ],
+)
+def test_save_model_replacement_preserves_comments_and_other_agents(write_config, model_settings):
+    path = write_config("language = 'en' # keep language\n" + model_settings)
+    new = "--model gemini-9-future-worker-low"
+    assert save_antigravity_model_replacement(path, _defaults(), "--model retired", new) == 1
+    assert "# my note" in path.read_text()
+    assert "# keep language" in path.read_text()
+    settings = Settings.load()
+    assert settings.preferences.language == "en"
+    assert settings.orchestrator.task_model_map["recap_enrich"]["antigravity"]["model"] == new
+    assert (
+        settings.orchestrator.task_model_map["recap_enrich"]["claude"]["model"] == "--model haiku"
+    )
+
+
+def test_save_model_replacement_keeps_newer_user_choice_and_other_efforts(write_config):
+    path = write_config(
+        "[llm]\nmodels.recap_enrich.antigravity = '--model user-choice'\n"
+        "models.recap_dedup.antigravity = '--model gemini-4-hydrogen-high'\n"
+    )
+    new = "--model gemini-9-future-worker-low"
+    defaults = _defaults()
+    old = defaults.orchestrator.task_model_map["recap_classify"]["antigravity"]["model"]
+    save_antigravity_model_replacement(path, defaults, old, new)
+    models = Settings.load().orchestrator.task_model_map
+    assert models["recap_enrich"]["antigravity"]["model"] == "--model user-choice"
+    assert models["recap_dedup"]["antigravity"]["model"] == "--model gemini-4-hydrogen-high"
+    assert models["recap_classify"]["antigravity"]["model"] == new
+
+
+def test_save_model_replacement_without_matching_settings_does_not_create_file():
+    path = _data_dir() / "config.toml"
+    assert (
+        save_antigravity_model_replacement(path, _defaults(), "--model stale", "--model new") == 0
+    )
+    assert not path.exists()
+
+
+def test_save_model_replacement_does_not_overwrite_broken_config(write_config):
+    path = write_config("language = [\n")
+    with pytest.raises(ConfigError):
+        save_antigravity_model_replacement(path, _defaults(), "--model old", "--model new")
+    assert path.read_text() == "language = [\n"

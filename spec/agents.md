@@ -5,19 +5,20 @@ Reference for all external CLI agent backends — available models, the manifest
 ## Available Models
 
 Verified from current provider documentation and local CLI model discovery on 2026-08-30;
-the Antigravity list (`agy models`) on 2026-10-17.
+the Antigravity list (`agy models`, CLI 1.5.24) on 2026-12-05.
 
 ### Gemini
 
 | Model | Type | Notes |
 |-------|------|-------|
-| `gemini-3.8-flash-low` / `-medium` / `-high` | current Flash in Antigravity | Effort is part of the name; agy rejects `--effort` for it |
+| `gemini-4-hydrogen-low` / `-medium` / `-high` / `-xhigh` | current Gemini in Antigravity | Effort is part of the listed model ID; the pipeline uses Low |
+| `gemini-3.8-flash-low` / `-medium` / `-high` | previous Flash | No longer listed by the local Antigravity account |
 | `gemini-3.7-flash` | previous Flash | No longer listed by Antigravity |
 | `gemini-3.5-flash-lite` | current Flash-Lite | Cheapest current API/Gemini CLI profile |
 | `gemini-3.1-pro-preview` | current Pro | Experimental quality comparison only |
 
-Antigravity CLI exposes Gemini Flash but not Flash-Lite. Production pipeline routing uses
-`gemini-3.8-flash-low` for every task to preserve the constrained free-tier quota.
+The local Antigravity account currently lists only Gemini 4 Hydrogen variants. Production
+pipeline routing uses `gemini-4-hydrogen-low` for every task to limit reasoning effort.
 Higher effort levels belong in explicit experiments, not in the default pipeline.
 
 ### Codex
@@ -111,23 +112,50 @@ Known issue: Claude CLI can hang inside restricted sandbox environments (e.g., C
 ### Antigravity
 
 ```
-agy {model} --dangerously-skip-permissions --output-format json -p "Read your task from {prompt_file} and execute it."
+agy {model} --dangerously-skip-permissions --output-format json --settings '{"useG1Credits":false}' -p "Read your task from {prompt_file} and execute it."
 ```
 
 - `-p` must come last: agy takes the token right after `-p` as the prompt.
 - agy's internal log is redirected to the task's stderr log, so quota and auth errors land where error detection looks.
 - `--output-format json` wraps the answer in an envelope with `response`, `error` and `usage`. The pipeline unwraps it: `response` becomes the captured stdout the parsers read, and `error` is appended to the stderr log.
+- The default command disables AI-credit overages. Subscription launches strip `ANTIGRAVITY_API_KEY`, `GEMINI_API_KEY`, and `GOOGLE_API_KEY`; `--use-api-key` remains an explicit opt-in to API authentication.
 
 Token usage: the envelope's input, output, thinking, cache-read and total tokens are saved per task. Measured 2026-10-05 with `gemini-3.7-flash --effort low`: a "Reply OK" launch used 12,921 input tokens, which is the per-launch agent overhead, and a 20-headline classify launch used 25,117 input and 2,245 output tokens. On 2026-10-16 the same "Reply OK" launch on `gemini-3.8-flash-low` used 11,887 input tokens.
 
-Model switch: Antigravity renames its models without notice and updates itself, so a configured
-model can stop being accepted overnight (from 2026-10-13 agy rejected `gemini-3.7-flash --effort low`,
-and five nights produced no digest). When agy rejects the configured model, the pipeline reads agy's
-current model list, takes the lowest-effort Flash model (newest version first, plain Flash before
-Lite), retries that launch on it, and uses it for the rest of the run. The switch is logged as a
-warning. Each run starts from the configured model again, so a fixed configuration takes over
-without anyone undoing the switch. If agy lists no other Flash model, the launch fails with the
-rejection as before.
+Model recovery follows live account entitlements, not a static family preference. Google's
+[selection guide](https://aistudio.google.com/docs/choosing-a-model) recommends matching the
+workload and tuning thinking level; API prices do not establish free Antigravity eligibility.
+The CLI's [ACP metadata](https://antigravity.google/docs/changelog/) exposes the account tier,
+available model IDs, and current selection. Its [settings reference](https://antigravity.google/docs/settings/)
+documents that a retired saved selection falls back to the CLI default.
+
+On a model-selection error:
+
+1. Start a temporary `agy acp` process using the existing login and no API keys. Send only
+   `initialize` and `session/new`, with no client tool capabilities or MCP servers. No inference
+   prompt is sent. Discovery is time-limited and the process is terminated afterward.
+2. Require `_meta.antigravity.tier.id == "free-tier"`. A paid/unknown tier or missing metadata
+   is insufficient evidence that a candidate is free; stop automatic recovery.
+3. Intersect candidates with `models.availableModels`. Preserve the configured effort, defaulting
+   to Low when absent. Prefer a valid variant of the configured family, then the CLI's current
+   family, then other advertised Gemini variants in provider order. Pin the exact listed ID.
+   No model family names, API price guesses, or version-number rankings enter this decision.
+4. Try at most three distinct replacements, advancing only on another model-selection rejection.
+   Stop on quota/auth/network errors. Cache only a successful replacement, scoped to command
+   template and configured flags. Evict it if it is subsequently rejected.
+5. After a successful replacement, atomically update the matching Antigravity task entries in
+   `config.toml`, including tasks inheriting the rejected release default. Re-read the file before
+   saving; preserve comments, unrelated settings, other effort levels, and newer user choices.
+   Never persist an untried or failed candidate. If saving fails, log a warning and keep the
+   successful task result. A later run may then need to discover the replacement again.
+
+Thus Hydrogen can be replaced by an unfamiliar future free-tier family without a news-recap
+release, provided the CLI still exposes its tier and model metadata. If that metadata contract
+changes, recovery stops with an actionable error instead of guessing free eligibility.
+Future commands read the saved replacement directly; discovery adds no recurring startup
+cost unless that model is later rejected. Resumed pipelines refresh their routing from the
+saved settings too. The normal run log records the switch and save; the digest list has no
+additional model-selection notification.
 
 ## Configuration
 

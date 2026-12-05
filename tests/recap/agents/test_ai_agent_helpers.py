@@ -79,7 +79,7 @@ def test_log_agent_output_skips_missing_files(tmp_path: Path) -> None:
 
 def test_summarise_ignores_startup_not_logged_in_noise() -> None:
     assert _summarise_stderr(_AGY_EFFORT_FAILURE) == (
-        "Invalid model/effort selection — check the agent's --model flags"
+        "Invalid model/effort selection — run 'agy models' and update [llm].models in config.toml"
     )
 
 

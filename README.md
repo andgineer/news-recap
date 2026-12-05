@@ -49,7 +49,11 @@ are fetched selectively, when their headlines need clarification.
 
 **Coding agents as pipeline workers.** The pipeline invokes Codex, Claude Code,
 or Antigravity through their CLI interfaces, with task-specific model selection
-and saved intermediate results. The [agent integration guide](spec/agents.md)
+and saved intermediate results. If Antigravity retires a configured model, the
+pipeline discovers a replacement from the CLI's live free-tier entitlements,
+preserving the requested effort without hardcoding a successor's name.
+A successful replacement is saved in `config.toml` for subsequent runs.
+The [agent integration guide](spec/agents.md)
 describes the launch commands and task contracts for adapting this approach to
 another batch-processing application.
 

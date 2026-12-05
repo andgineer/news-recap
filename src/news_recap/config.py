@@ -75,10 +75,12 @@ class RssSettings:
     request_timeout_seconds: float = 30.0
 
 
+ANTIGRAVITY_API_KEY_VARS = ("ANTIGRAVITY_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
+
 _DEFAULT_AGENT_API_KEY_VARS: dict[str, list[str]] = {
     "claude": ["ANTHROPIC_API_KEY"],
     "codex": ["OPENAI_API_KEY"],
-    "antigravity": ["ANTIGRAVITY_API_KEY"],
+    "antigravity": list(ANTIGRAVITY_API_KEY_VARS),
 }
 
 _DEFAULT_CODEX_CMD = (
@@ -94,6 +96,7 @@ _DEFAULT_CLAUDE_CMD = (
 )
 _DEFAULT_ANTIGRAVITY_CMD = (
     "agy {model} --dangerously-skip-permissions --output-format json "
+    "--settings '{{\"useG1Credits\":false}}' "
     '-p "Read your task from {prompt_file} and execute it."'
 )
 
@@ -116,7 +119,7 @@ _CODEX_TERRA_FLAGS = "--model gpt-5.6-terra -c model_reasoning_effort=low"
 _CODEX_SOL_FLAGS = "--model gpt-5.6-sol -c model_reasoning_effort=low"
 _CLAUDE_HAIKU_FLAGS = "--model haiku"
 _CLAUDE_SONNET_FLAGS = "--model claude-sonnet-5 --effort low"
-_ANTIGRAVITY_FLASH_LOW_FLAGS = "--model gemini-3.8-flash-low"
+_ANTIGRAVITY_LOW_FLAGS = "--model gemini-4-hydrogen-low"
 
 
 def _default_task_model_map() -> dict[str, dict[str, Any]]:
@@ -124,32 +127,32 @@ def _default_task_model_map() -> dict[str, dict[str, Any]]:
         "recap_classify": {
             "codex": {"model": _CODEX_LUNA_FLAGS},
             "claude": {"model": _CLAUDE_HAIKU_FLAGS, "env": _NO_THINKING},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
         "recap_enrich": {
             "codex": {"model": _CODEX_TERRA_FLAGS},
             "claude": {"model": _CLAUDE_HAIKU_FLAGS, "env": _NO_THINKING},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
         "recap_dedup": {
             "codex": {"model": _CODEX_TERRA_FLAGS},
             "claude": {"model": _CLAUDE_HAIKU_FLAGS, "env": _NO_THINKING},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
         "recap_oneshot_digest": {
             "codex": {"model": _CODEX_TERRA_FLAGS},
             "claude": {"model": _CLAUDE_HAIKU_FLAGS, "env": _MAX_OUTPUT},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
         "recap_merge_sections": {
             "codex": {"model": _CODEX_SOL_FLAGS},
             "claude": {"model": _CLAUDE_SONNET_FLAGS},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
         "recap_refine_layout": {
             "codex": {"model": _CODEX_LUNA_FLAGS},
             "claude": {"model": _CLAUDE_HAIKU_FLAGS},
-            "antigravity": {"model": _ANTIGRAVITY_FLASH_LOW_FLAGS},
+            "antigravity": {"model": _ANTIGRAVITY_LOW_FLAGS},
         },
     }
 

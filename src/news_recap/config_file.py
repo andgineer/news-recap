@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import langcodes
 import tomlkit
 import tomlkit.exceptions
-from tomlkit.items import String, StringType, Trivia
+from tomlkit.items import InlineTable, String, StringType, Trivia
 
 from news_recap.recap.jev.policy import split_policy_topics
 from news_recap.storage.io import atomic_write
@@ -343,6 +343,50 @@ def set_config_value(path: Path, defaults: Settings, name: str, values: Sequence
     doc[name] = _top_level_item(key, value)
     atomic_write(path, doc.as_string().encode("utf-8"))
     return value
+
+
+def save_antigravity_model_replacement(
+    path: Path,
+    defaults: Settings,
+    rejected: str,
+    replacement: str,
+) -> int:
+    """Save a working replacement for tasks still configured with the rejected flags.
+
+    Re-read the file after the agent finishes so a user's newer model choice wins.
+    Preserve comments and unrelated settings, including other agents and efforts.
+    """
+    load_config_file(path)  # Validate an existing file before editing it.
+    text = path.read_text("utf-8") if path.exists() else render_template(defaults)
+    doc = tomlkit.parse(text)
+    models = doc.get("llm", {}).get("models", {})
+    changed = 0
+    for task, agents in defaults.orchestrator.task_model_map.items():
+        task_key = next((key for key in models if key.lower() == task), task)
+        task_models = models.get(task_key, {})
+        agent_key = next(
+            (key for key in task_models if key.lower() == "antigravity"),
+            "antigravity",
+        )
+        current = task_models.get(agent_key, agents.get("antigravity", {}).get("model", ""))
+        if current.strip() != rejected.strip() or current.strip() == replacement.strip():
+            continue
+        llm = doc.setdefault("llm", tomlkit.table())
+        if agent_key in task_models:
+            task_models[agent_key] = replacement
+        elif isinstance(models, InlineTable):
+            models.setdefault(task_key, tomlkit.inline_table())[agent_key] = replacement
+        else:
+            # Dotted insertion preserves the parent of parsed dotted-key tables.
+            llm.add(tomlkit.key(["models", task_key, agent_key]), replacement)
+        models = llm["models"]
+        changed += 1
+    if changed:
+        rendered = doc.as_string()
+        if tomllib.loads(rendered) != doc.unwrap():
+            raise ConfigError(f"{path}: could not preserve settings while saving model replacement")
+        atomic_write(path, rendered.encode("utf-8"))
+    return changed
 
 
 def _parse_cli_value(key: Key, values: Sequence[str]) -> Any:
