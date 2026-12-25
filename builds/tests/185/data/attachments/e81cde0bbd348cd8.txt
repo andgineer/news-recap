@@ -1,0 +1,8 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-3.8-flash-low timeout=600s                           
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-3.8-flash-low' — trying available model '--model     
+                    gemini-8-worker-low'                                        
+           INFO     ✓ recap_enrich: Finished in 0.0s                            
+           ERROR    recap_enrich: agent stderr:                                 
+                    network error                                               

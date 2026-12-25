@@ -1,0 +1,9 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-3.8-flash-low timeout=600s                           
+           INFO     ✓ recap_enrich: Finished in 0.0s                            
+           ERROR    recap_enrich: agent stderr: Antigravity quota exhausted, no 
+                    reset time reported — switch agent (--agent claude|codex) or
+                    upgrade the plan                                            
+                    Full agent log:                                             
+                    /tmp/pytest-of-runner/pytest-0/test_other_errors_do_not_trig
+                    g0/stderr.log                                               

@@ -1,0 +1,6 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-4-hydrogen-low timeout=600s                          
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-4-hydrogen-low' — trying available model '--model    
+                    gemini-9-future-worker-low'                                 
+           INFO     ✓ recap_enrich: Finished in 0.0s                            

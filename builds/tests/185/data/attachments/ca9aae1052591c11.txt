@@ -1,0 +1,4 @@
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:81 [dim][cyan]recap_enrich:[/cyan] backend=cli agent=antigravity model=--model gemini-3.8-flash-low timeout=600s[/dim]
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:148 [green]✓[/green] [cyan]recap_enrich:[/cyan] Finished in 0.0s
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:328 [cyan]recap_enrich:[/cyan] agent stderr: Not logged into Antigravity — run: agy login
+Full agent log: /tmp/pytest-of-runner/pytest-0/test_other_errors_do_not_trigg1/stderr.log

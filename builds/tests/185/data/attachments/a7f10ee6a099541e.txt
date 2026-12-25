@@ -1,0 +1,11 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-3.8-flash-low timeout=600s                           
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-3.8-flash-low' — trying available model '--model     
+                    gemini-8-worker-low'                                        
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-8-worker-low' — trying available model '--model      
+                    gemini-9-future-worker-low'                                 
+           INFO     recap_enrich: using '--model gemini-9-future-worker-low' for
+                    later launches in this process                              
+           INFO     ✓ recap_enrich: Finished in 0.0s tokens=11,888              
