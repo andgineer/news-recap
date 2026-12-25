@@ -1,0 +1,1 @@
+ERROR    news_recap.recap.agents.antigravity:antigravity.py:35 Cannot verify Antigravity free-tier models: Expected `str`, got `int` - at `$.current_model_id`

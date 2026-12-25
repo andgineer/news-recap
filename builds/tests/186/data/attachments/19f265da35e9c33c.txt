@@ -1,0 +1,2 @@
+           ERROR    Cannot verify Antigravity free-tier models: Expected `str`, 
+                    got `int` - at `$.current_model_id`                         

@@ -1,0 +1,2 @@
+           ERROR    Automatic Antigravity fallback requires verified free-tier  
+                    access; got tier 'enterprise'                               

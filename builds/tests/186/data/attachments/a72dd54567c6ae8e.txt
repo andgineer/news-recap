@@ -1,0 +1,3 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    gemini-3.8-flash-low timeout=600s                           
+           INFO     ✓ recap_enrich: Finished in 0.0s tokens=11,888              

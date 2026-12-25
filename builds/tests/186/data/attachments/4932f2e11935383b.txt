@@ -1,0 +1,18 @@
+           INFO     recap_enrich: backend=cli agent=antigravity model=--model   
+                    retired timeout=600s                                        
+           WARNING  recap_enrich: antigravity rejected '--model retired' —      
+                    trying available model '--model gemini-4-worker-low'        
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-4-worker-low' — trying available model '--model      
+                    gemini-5-worker-low'                                        
+           WARNING  recap_enrich: antigravity rejected '--model                 
+                    gemini-5-worker-low' — trying available model '--model      
+                    gemini-6-worker-low'                                        
+           ERROR    recap_enrich: no verified free-tier replacement worked; run 
+                    'agy models' and update .models in config.toml              
+           INFO     ✓ recap_enrich: Finished in 0.0s                            
+           ERROR    recap_enrich: agent stderr: Invalid model/effort selection —
+                    run 'agy models' and update .models in config.toml          
+                    Full agent log:                                             
+                    /tmp/pytest-of-runner/pytest-0/test_no_repeated_candidate_an
+                    d0/stderr.log                                               

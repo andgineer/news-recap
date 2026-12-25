@@ -1,0 +1,4 @@
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:81 [dim][cyan]recap_enrich:[/cyan] backend=cli agent=antigravity model=--model gemini-3.8-flash-low timeout=600s[/dim]
+INFO     news_recap.recap.agents.ai_agent:ai_agent.py:148 [green]✓[/green] [cyan]recap_enrich:[/cyan] Finished in 0.0s
+ERROR    news_recap.recap.agents.ai_agent:ai_agent.py:339 [cyan]recap_enrich:[/cyan] agent stderr:
+network error

@@ -1,0 +1,2 @@
+           ERROR    Cannot verify Antigravity free-tier models: 'NoneType'      
+                    object is not subscriptable                                 
