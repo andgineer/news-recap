@@ -126,8 +126,13 @@ wrongly excluded story is never seen; 0.65 is mid-plateau for vague and rewrites
 than 0.60.
 
 Every article gets an answer or the step falls back, so the recognition guards do not apply.
-About 785 tokens per headline, ≈ \$0.48/month. Fallback rate on nightly runs: not yet measured
-(issue #19).
+About 785 tokens per headline, ≈ \$0.48/month.
+
+The retained nightly logs (2026-11-09 through 2026-12-10) recorded 0 `Jev unavailable`
+classify fallbacks across 28 nights that ran classify (0%). Four nights resumed after classify
+had already completed and were excluded. The nightly runner rotates logs after 30 days, and
+logs for 2026-10-07 through 2026-11-08 were unavailable.
+[Issue #19](https://github.com/andgineer/news-recap/issues/19).
 
 ### LoadResources
 

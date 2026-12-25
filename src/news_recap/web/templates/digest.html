@@ -2,7 +2,16 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>News Recap {{ digest.run_date }}</title>
+  <style>
+    body {
+      max-width: 72ch;
+      margin: 0 auto;
+      padding: 0 1rem;
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
 <body>
   <h1>{{ digest.run_date }}</h1>
